@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decision Making Interactive Guide</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icons (Replacement for lucide-react) ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const CheckCircle = (props) => <IconWrapper {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconWrapper>;
+        const Brain = (props) => <IconWrapper {...props}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></IconWrapper>;
+        const Target = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></IconWrapper>;
+        const Settings = (props) => <IconWrapper {...props}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></IconWrapper>;
+        const TrendingUp = (props) => <IconWrapper {...props}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></IconWrapper>;
+        const Users = (props) => <IconWrapper {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></IconWrapper>;
+        const BarChart2 = (props) => <IconWrapper {...props}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></IconWrapper>;
+        const GitMerge = (props) => <IconWrapper {...props}><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></IconWrapper>;
+        const Database = (props) => <IconWrapper {...props}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></IconWrapper>;
+        const Search = (props) => <IconWrapper {...props}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></IconWrapper>;
+        const Activity = (props) => <IconWrapper {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></IconWrapper>;
+        const ArrowRight = (props) => <IconWrapper {...props}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></IconWrapper>;
+        const ChevronRight = (props) => <IconWrapper {...props}><polyline points="9 18 15 12 9 6"/></IconWrapper>;
+        const ChevronDown = (props) => <IconWrapper {...props}><polyline points="6 9 12 15 18 9"/></IconWrapper>;
+        const RefreshCw = (props) => <IconWrapper {...props}><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></IconWrapper>;
+        const Award = (props) => <IconWrapper {...props}><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></IconWrapper>;
+
+        // --- Components ---
+
+        const Section = ({ title, children, className = "" }) => (
+          <section className={`mb-16 ${className}`}>
+            {title && (
+              <h2 className="text-3xl font-bold text-gray-800 mb-8 border-b-2 border-blue-500 pb-2 inline-block">
+                {title}
+              </h2>
+            )}
+            {children}
+          </section>
+        );
+
+        const Card = ({ title, children, icon: Icon, className = "" }) => (
+          <div className={`bg-white rounded-xl shadow-md p-6 border border-gray-100 hover:shadow-lg transition-all duration-300 ${className}`}>
+            <div className="flex items-center gap-3 mb-4">
+              {Icon && <div className="p-2 bg-blue-100 rounded-lg text-blue-600"><Icon size={24} /></div>}
+              <h3 className="text-xl font-bold text-gray-800">{title}</h3>
+            </div>
+            <div className="text-gray-600 leading-relaxed">
+              {children}
+            </div>
+          </div>
+        );
+
+        // --- Content Data ---
+
+        const processSteps = [
+          {
+            id: 1,
+            title: "Diagnose Problem",
+            description: "Identify the difference between the actual situation and the desired situation. 'Identification of the problem is tantamount to having the problem half-solved.'",
+            icon: Search
+          },
+          {
+            id: 2,
+            title: "Analyze Environment",
+            description: "Identify internal and external constraints. Understand the limited resources or environmental factors affecting the decision.",
+            icon: Activity
+          },
+          {
+            id: 3,
+            title: "Articulate Problem",
+            description: "Clearly state the problem or opportunity. A well-defined problem steers the rest of the process effectively.",
+            icon: Target
+          },
+          {
+            id: 4,
+            title: "Develop Alternatives",
+            description: "Generate viable options using internal and external sources. Brainstorm multiple paths to solve the defined problem.",
+            icon: GitMerge
+          },
+          {
+            id: 5,
+            title: "Evaluate Alternatives",
+            description: "Assess the benefits, costs, and risks of each option. Which alternative offers the best value with manageable risk?",
+            icon: BarChart2
+          },
+          {
+            id: 6,
+            title: "Make a Choice",
+            description: "Select the best alternative. This is the moment of decision—commitment to a specific course of action.",
+            icon: CheckCircle
+          },
+          {
+            id: 7,
+            title: "Implement Decision",
+            description: "Communicate the decision and mobilize resources. Execution is just as critical as the choice itself.",
+            icon: Users
+          },
+          {
+            id: 8,
+            title: "Evaluate & Adapt",
+            description: "Monitor outcomes and establish feedback loops. If the results aren't as expected, be ready to adapt.",
+            icon: RefreshCw
+          }
+        ];
+
+        const quantitativeModels = [
+          {
+            title: "Inventory Models",
+            desc: "Helps determine optimal stock levels. Key concepts include Economic Order Quantity (EOQ) to minimize carrying and ordering costs.",
+            icon: Database
+          },
+          {
+            title: "Queuing Theory",
+            desc: "Analyzes waiting lines to optimize service efficiency versus cost. Used in scheduling and traffic management.",
+            icon: Users
+          },
+          {
+            title: "Network Models",
+            desc: "Used for project management involving complex tasks. Includes PERT (Program Evaluation Review Technique) and CPM (Critical Path Method).",
+            icon: GitMerge
+          },
+          {
+            title: "Forecasting",
+            desc: "Predicts future trends using historical data. Essential for planning production and sales.",
+            icon: TrendingUp
+          },
+          {
+            title: "Regression Analysis",
+            desc: "Examines the association between two or more variables to predict outcomes. Can be Simple or Multiple Regression.",
+            icon: Activity
+          },
+          {
+            title: "Simulation",
+            desc: "Constructs a model representing reality to test conclusions on real-life problems without real-world risks.",
+            icon: Settings
+          },
+          {
+            title: "Linear Programming",
+            desc: "Produces an optimum solution (max profit/min cost) within the bounds imposed by specific constraints.",
+            icon: BarChart2
+          },
+          {
+            title: "Sampling Theory",
+            desc: "Statistically determines population samples for processes like quality control and marketing research.",
+            icon: Search
+          },
+          {
+            title: "Statistical Decision Theory",
+            desc: "Rational approach for problems with limited info. Includes Bayesian Analysis to revise probabilities based on new data.",
+            icon: Brain
+          }
+        ];
+
+        const quizQuestions = [
+          {
+            question: "What is described as the 'heart' of all management functions?",
+            options: ["Forecasting", "Decision Making", "Simulation", "Hiring"],
+            correct: 1
+          },
+          {
+            question: "Which quantitative model involves Critical Path Method (CPM)?",
+            options: ["Queuing Theory", "Regression Analysis", "Network Models", "Inventory Models"],
+            correct: 2
+          },
+          {
+            question: "According to the process, what must happen after making a choice?",
+            options: ["Diagnose the problem", "Implement the decision", "Analyze the environment", "Ignore feedback"],
+            correct: 1
+          },
+          {
+            question: "What is Bayesian Analysis primarily used for?",
+            options: ["Revising probability assessments", "Creating waiting lines", "Linear programming", "Stock control"],
+            correct: 0
+          }
+        ];
+
+        // --- Main Application ---
+
+        function DecisionMakingInteractive() {
+          const [activeTab, setActiveTab] = useState('process');
+          const [currentStep, setCurrentStep] = useState(0);
+          const [quizAnswers, setQuizAnswers] = useState({});
+          const [showResult, setShowResult] = useState(false);
+
+          const handleQuizSelect = (qIndex, optionIndex) => {
+            setQuizAnswers({ ...quizAnswers, [qIndex]: optionIndex });
+          };
+
+          const calculateScore = () => {
+            let score = 0;
+            quizQuestions.forEach((q, idx) => {
+              if (quizAnswers[idx] === q.correct) score++;
+            });
+            return score;
+          };
+
+          const resetQuiz = () => {
+            setQuizAnswers({});
+            setShowResult(false);
+          };
+
+          return (
+            <div className="min-h-screen bg-gray-50 text-gray-800 font-sans">
+              {/* Hero Section */}
+              <div className="bg-gradient-to-r from-blue-700 to-blue-900 text-white pt-20 pb-24 px-6 relative overflow-hidden">
+                <div className="absolute top-0 right-0 opacity-10 transform translate-x-1/4 -translate-y-1/4">
+                  <Brain size={400} />
+                </div>
+                <div className="max-w-5xl mx-auto relative z-10">
+                  <div className="inline-block bg-blue-600 bg-opacity-50 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-semibold mb-6 border border-blue-400">
+                    Engineering Management Series
+                  </div>
+                  <h1 className="text-5xl md:text-6xl font-extrabold mb-6 leading-tight">
+                    Decision Making
+                  </h1>
+                  <p className="text-xl md:text-2xl text-blue-100 max-w-2xl leading-relaxed">
+                    The process of identifying and choosing alternative courses of action appropriate to the demands of the situation.
+                  </p>
+                  
+                  <div className="mt-12 flex flex-wrap gap-4">
+                    <button 
+                      onClick={() => setActiveTab('process')}
+                      className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'process' ? 'bg-white text-blue-900 shadow-lg' : 'bg-blue-800 text-white hover:bg-blue-700'}`}
+                    >
+                      The Process
+                    </button>
+                    <button 
+                      onClick={() => setActiveTab('approaches')}
+                      className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'approaches' ? 'bg-white text-blue-900 shadow-lg' : 'bg-blue-800 text-white hover:bg-blue-700'}`}
+                    >
+                      Approaches
+                    </button>
+                    <button 
+                      onClick={() => setActiveTab('models')}
+                      className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'models' ? 'bg-white text-blue-900 shadow-lg' : 'bg-blue-800 text-white hover:bg-blue-700'}`}
+                    >
+                      Quantitative Models
+                    </button>
+                    <button 
+                      onClick={() => setActiveTab('quiz')}
+                      className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'quiz' ? 'bg-white text-blue-900 shadow-lg' : 'bg-blue-800 text-white hover:bg-blue-700'}`}
+                    >
+                      Quiz
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-5xl mx-auto px-6 py-12 -mt-10 relative z-20">
+                
+                {/* Intro Card */}
+                {activeTab === 'process' && (
+                   <div className="bg-white rounded-2xl shadow-xl p-8 mb-12 border-l-8 border-blue-500">
+                     <h3 className="text-2xl font-bold mb-4">Why is it important?</h3>
+                     <p className="text-gray-600 text-lg mb-4">
+                       Decision-making is the <span className="font-semibold text-blue-600">heart of all management functions</span>. An organization rises or falls based on the outcomes of its managers' decisions.
+                     </p>
+                     <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 italic text-blue-800">
+                       "It is understandable for managers to make wrong decisions at times; the bigger issue is a manager who cannot or does not want to make decisions."
+                     </div>
+                   </div>
+                )}
+
+                {/* --- PROCESS TAB --- */}
+                {activeTab === 'process' && (
+                  <div className="animate-fade-in">
+                    <Section title="The Decision-Making Process">
+                      <p className="text-gray-600 mb-8">Based on the Rational Decision-Making model by David H. Holt.</p>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+                        {/* Stepper Navigation */}
+                        <div className="md:col-span-4 space-y-2">
+                          {processSteps.map((step, idx) => (
+                            <button
+                              key={step.id}
+                              onClick={() => setCurrentStep(idx)}
+                              className={`w-full text-left p-4 rounded-xl transition-all flex items-center justify-between group ${
+                                currentStep === idx 
+                                  ? 'bg-blue-600 text-white shadow-lg scale-105' 
+                                  : 'bg-white hover:bg-gray-100 text-gray-600'
+                              }`}
+                            >
+                              <span className="font-semibold flex items-center gap-3">
+                                <span className={`flex items-center justify-center w-8 h-8 rounded-full text-sm ${currentStep === idx ? 'bg-white text-blue-600' : 'bg-gray-200'}`}>
+                                  {step.id}
+                                </span>
+                                {step.title}
+                              </span>
+                              {currentStep === idx && <ChevronRight size={20} />}
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Detail View */}
+                        <div className="md:col-span-8">
+                          <div className="bg-white rounded-2xl shadow-lg p-8 h-full border border-gray-100 relative overflow-hidden">
+                            <div className="absolute top-0 right-0 p-8 text-gray-100">
+                              {React.createElement(processSteps[currentStep].icon, { size: 120 })}
+                            </div>
+                            <div className="relative z-10">
+                              <div className="flex items-center gap-4 mb-6">
+                                <span className="text-5xl font-black text-blue-200">0{processSteps[currentStep].id}</span>
+                                <h3 className="text-3xl font-bold text-gray-800">{processSteps[currentStep].title}</h3>
+                              </div>
+                              <p className="text-xl text-gray-600 leading-relaxed">
+                                {processSteps[currentStep].description}
+                              </p>
+                              
+                              <div className="mt-8 pt-8 border-t border-gray-100 flex justify-between">
+                                <button 
+                                  disabled={currentStep === 0}
+                                  onClick={() => setCurrentStep(prev => prev - 1)}
+                                  className={`flex items-center gap-2 font-semibold ${currentStep === 0 ? 'text-gray-300' : 'text-blue-600 hover:text-blue-800'}`}
+                                >
+                                  Previous
+                                </button>
+                                <button 
+                                  disabled={currentStep === processSteps.length - 1}
+                                  onClick={() => setCurrentStep(prev => prev + 1)}
+                                  className={`flex items-center gap-2 font-semibold ${currentStep === processSteps.length - 1 ? 'text-gray-300' : 'text-blue-600 hover:text-blue-800'}`}
+                                >
+                                  Next Step <ArrowRight size={18} />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Section>
+                  </div>
+                )}
+
+                {/* --- APPROACHES TAB --- */}
+                {activeTab === 'approaches' && (
+                  <div className="animate-fade-in">
+                    <Section title="Approaches in Solving Problems">
+                      <div className="grid md:grid-cols-2 gap-8">
+                        {/* Qualitative */}
+                        <div className="bg-gradient-to-br from-purple-50 to-white rounded-2xl shadow-lg p-8 border border-purple-100">
+                          <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center text-purple-600 mb-6">
+                            <Brain size={32} />
+                          </div>
+                          <h3 className="text-2xl font-bold text-gray-800 mb-4">Qualitative Evaluation</h3>
+                          <p className="text-gray-600 mb-6">
+                            Relies on the manager's personal judgment, intuition, and past experiences.
+                          </p>
+                          <ul className="space-y-3">
+                            <li className="flex items-start gap-3 text-gray-700">
+                              <div className="mt-1 w-2 h-2 rounded-full bg-purple-500"></div>
+                              <span>Use when data is limited or unavailable.</span>
+                            </li>
+                            <li className="flex items-start gap-3 text-gray-700">
+                              <div className="mt-1 w-2 h-2 rounded-full bg-purple-500"></div>
+                              <span>Based on subjective assessment.</span>
+                            </li>
+                            <li className="flex items-start gap-3 text-gray-700">
+                              <div className="mt-1 w-2 h-2 rounded-full bg-purple-500"></div>
+                              <span>Often used for personnel issues or novel situations.</span>
+                            </li>
+                          </ul>
+                        </div>
+
+                        {/* Quantitative */}
+                        <div className="bg-gradient-to-br from-blue-50 to-white rounded-2xl shadow-lg p-8 border border-blue-100">
+                          <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center text-blue-600 mb-6">
+                            <BarChart2 size={32} />
+                          </div>
+                          <h3 className="text-2xl font-bold text-gray-800 mb-4">Quantitative Evaluation</h3>
+                          <p className="text-gray-600 mb-6">
+                            Uses mathematical models and statistical techniques to analyze data.
+                          </p>
+                          <ul className="space-y-3">
+                            <li className="flex items-start gap-3 text-gray-700">
+                              <div className="mt-1 w-2 h-2 rounded-full bg-blue-500"></div>
+                              <span>Use when data is abundant and reliable.</span>
+                            </li>
+                            <li className="flex items-start gap-3 text-gray-700">
+                              <div className="mt-1 w-2 h-2 rounded-full bg-blue-500"></div>
+                              <span>Rational and analytical approach.</span>
+                            </li>
+                            <li className="flex items-start gap-3 text-gray-700">
+                              <div className="mt-1 w-2 h-2 rounded-full bg-blue-500"></div>
+                              <span>Ideal for inventory, budgeting, and scheduling.</span>
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+                    </Section>
+                  </div>
+                )}
+
+                {/* --- MODELS TAB --- */}
+                {activeTab === 'models' && (
+                  <div className="animate-fade-in">
+                    <Section title="Quantitative Models">
+                      <p className="text-gray-600 mb-8 max-w-3xl">
+                        Engineers often rely on these mathematical techniques to produce optimum solutions within the bounds of constraints.
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {quantitativeModels.map((model, idx) => (
+                          <Card key={idx} title={model.title} icon={model.icon} className="h-full">
+                            {model.desc}
+                          </Card>
+                        ))}
+                      </div>
+                    </Section>
+                  </div>
+                )}
+
+                {/* --- QUIZ TAB --- */}
+                {activeTab === 'quiz' && (
+                  <div className="animate-fade-in">
+                    <Section title="Knowledge Check">
+                      <div className="bg-white rounded-2xl shadow-lg p-8 max-w-3xl mx-auto">
+                        {!showResult ? (
+                          <div className="space-y-8">
+                            {quizQuestions.map((q, qIdx) => (
+                              <div key={qIdx} className="pb-6 border-b border-gray-100 last:border-0">
+                                <h3 className="font-bold text-lg mb-4 flex gap-3">
+                                  <span className="text-blue-500">Q{qIdx + 1}.</span> {q.question}
+                                </h3>
+                                <div className="space-y-2 pl-8">
+                                  {q.options.map((opt, optIdx) => (
+                                    <button
+                                      key={optIdx}
+                                      onClick={() => handleQuizSelect(qIdx, optIdx)}
+                                      className={`w-full text-left p-3 rounded-lg border transition-all flex justify-between items-center ${
+                                        quizAnswers[qIdx] === optIdx
+                                          ? 'bg-blue-50 border-blue-500 text-blue-800'
+                                          : 'border-gray-200 hover:bg-gray-50'
+                                      }`}
+                                    >
+                                      {opt}
+                                      {quizAnswers[qIdx] === optIdx && <CheckCircle size={18} className="text-blue-500" />}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                            <div className="pt-4 text-center">
+                              <button
+                                onClick={() => setShowResult(true)}
+                                disabled={Object.keys(quizAnswers).length !== quizQuestions.length}
+                                className={`px-8 py-3 rounded-full font-bold text-lg transition-all ${
+                                  Object.keys(quizAnswers).length === quizQuestions.length
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg hover:shadow-xl transform hover:-translate-y-1'
+                                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                }`}
+                              >
+                                Submit Answers
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-8">
+                            <div className="mb-6 inline-block p-4 rounded-full bg-yellow-100 text-yellow-600">
+                              <Award size={64} />
+                            </div>
+                            <h3 className="text-3xl font-bold mb-2">Quiz Complete!</h3>
+                            <p className="text-gray-600 text-xl mb-8">
+                              You scored <span className="font-bold text-blue-600">{calculateScore()}</span> out of <span className="font-bold">{quizQuestions.length}</span>
+                            </p>
+                            
+                            <div className="bg-gray-50 rounded-xl p-6 text-left mb-8 max-w-xl mx-auto">
+                              {quizQuestions.map((q, idx) => (
+                                <div key={idx} className="mb-4 last:mb-0">
+                                  <p className="font-bold text-gray-800 mb-1">Q{idx+1}: {q.question}</p>
+                                  <p className={`text-sm ${quizAnswers[idx] === q.correct ? 'text-green-600' : 'text-red-500'}`}>
+                                    Your answer: {q.options[quizAnswers[idx]]} 
+                                    {quizAnswers[idx] === q.correct ? ' (Correct)' : ` (Correct: ${q.options[q.correct]})`}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+
+                            <button
+                              onClick={resetQuiz}
+                              className="px-6 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors"
+                            >
+                              Try Again
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </Section>
+                  </div>
+                )}
+
+              </div>
+
+              {/* Footer */}
+              <footer className="bg-gray-900 text-gray-400 py-12 text-center">
+                <div className="max-w-4xl mx-auto px-6">
+                  <p className="text-lg italic mb-6">"In any moment of decision, the best thing you can do is the right thing. The worst thing you can do is nothing."</p>
+                  <div className="h-px w-24 bg-gray-700 mx-auto mb-6"></div>
+                  <p className="text-sm">Engineering Management • Decision Making Module</p>
+                </div>
+              </footer>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DecisionMakingInteractive />);
+    </script>
+</body>
+</html>
